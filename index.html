@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mess Menu</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1d2a2a;--mute:#6b7773;--line:#e4dccb;--acc:#0f6b5c;--acc2:#e8a317;--now:#0f6b5c;--nowt:#fff;--chip:#efe7d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121a19;--card:#1a2523;--ink:#eaf0ee;--mute:#93a39e;--line:#2b3a37;--acc:#4fc3a8;--acc2:#f0b84a;--now:#4fc3a8;--nowt:#0c1614;--chip:#233230}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 Figtree,system-ui,sans-serif}
+.w{max-width:860px;margin:0 auto;padding:16px 14px 40px}
+h1,h2{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:13px}
+.brand{display:flex;gap:12px;align-items:center}.brand img{border-radius:12px;flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.status{margin:16px 0 12px;padding:16px;border-radius:16px;background:var(--now);color:var(--nowt)}
+.status b{font:700 22px 'Bricolage Grotesque',sans-serif;display:block}
+.status.idle{background:var(--chip);color:var(--ink)}
+.strip{display:flex;gap:6px;align-items:center;margin-bottom:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;flex:1}
+.day{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 0;text-align:center;font-size:12px}
+.day b{display:block;font-size:17px;font-family:'Bricolage Grotesque',sans-serif}
+.day.sel{background:var(--acc);color:var(--nowt);border-color:var(--acc)}
+.day.today:not(.sel){border-color:var(--acc2);border-width:2px}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.meal.active{border:2px solid var(--acc)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mh h2{font-size:21px}
+.tm{color:var(--mute);font-size:13px}
+.pill{background:var(--acc);color:var(--nowt);border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;margin-left:6px}
+.pill.nx{background:var(--acc2);color:#2a1d00}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.t{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.im{aspect-ratio:4/3;border-radius:12px;background:var(--chip) center/cover no-repeat;display:grid;place-items:center;font-size:34px}
+.t span{display:flex;gap:5px;align-items:flex-start}
+.d{flex:none;width:9px;height:9px;margin-top:5px;border-radius:2px;border:1.5px solid #2e9d4f;position:relative}
+.d::after{content:"";position:absolute;inset:1.5px;border-radius:50%;background:#2e9d4f}
+.d.nv{border-color:#c4372f}.d.nv::after{background:#c4372f}
+footer{color:var(--mute);font-size:12.5px;margin-top:20px}
+footer a{color:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:460px;width:calc(100% - 28px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:22px;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+label.ib{display:inline-block}
+.msg{font-size:13px;color:var(--mute);min-height:18px}
+dialog{max-height:90vh;overflow:auto}
+.row{align-items:center}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+ <div class="brand"><img src="icon-192.png" alt="Krea University" width="52" height="52"><div><h1>Mess Menu</h1><div class="sub" id="lbl"></div></div></div>
+ <button class="ib" id="gear" aria-label="Settings">⚙ Menu settings</button>
+</header>
+<div id="status"></div>
+<div class="strip">
+ <button class="ib" id="pw" aria-label="Previous week">‹</button>
+ <div class="days" id="days"></div>
+ <button class="ib" id="nw" aria-label="Next week">›</button>
+</div>
+<main id="meals"></main>
+<footer id="foot">
+ Meals may contain wheat/gluten, milk, egg, soy, peanuts/tree nuts, sesame/mustard and spices. Tell Dining Services before service if you have an allergy or dietary restriction.<br>
+ Feedback: <a href="mailto:food.committee@krea.edu.in">Food Committee</a> · <a href="mailto:shivakumar.ghantasala@krea.edu.in">Dining Services Manager</a> · <a href="mailto:food.safety@krea.edu.in">Food Safety</a>
+</footer>
+</div>
+
+<dialog id="dlg">
+ <h2>Menu settings</h2>
+ <p class="sub">When a new menu PDF arrives, upload it here. The app reads the tables and replaces the old menu on this device.</p>
+ <div class="row">
+  <label class="ib">Upload new menu (PDF or JSON)<input type="file" id="file" accept=".pdf,.json,application/pdf,application/json" hidden></label>
+ </div>
+ <div class="msg" id="msg"></div>
+ <div class="row">
+  <label><input type="checkbox" id="swap"> Swap odd/even weeks</label>
+  <label><input type="checkbox" id="photos"> Show dish photos</label>
+  <label><input type="checkbox" id="notif"> Meal-time notifications</label>
+  <button class="ib" id="tst">Send test notification</button>
+ </div>
+ <h2 style="font-size:18px;margin-top:8px">Ringtones</h2>
+ <p class="sub">Choose a sound for each meal. It plays when that meal's notification appears.</p>
+ <div id="rt"></div>
+ <div class="row"><label>Volume <input type="range" id="vol" min="0" max="1" step=".05"></label></div>
+ <div class="row">
+  <button class="ib" id="exp">Download menu JSON</button>
+  <button class="ib" id="rst">Reset to built-in menu</button>
+  <button class="ib" id="cls">Close</button>
+ </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const MEALS=['Breakfast','Lunch','Snacks','Dinner'];
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const x7=s=>Array(7).fill(s).join('|');
+const MTC=x7('Milk, Tea, Coffee'),FR=x7('Fruit'),RICE=x7('Steamed Rice'),TEA=x7('Tea'),PH=x7('Phulka');
+const DRINK='1st & 3rd Week: Fresh Lime Juice; 2nd Week: Fresh Lime Soda; 4th Week: Rose Milk';
+function build(r){const w=[...Array(7)].map(()=>({}));MEALS.forEach(m=>r[m].forEach(row=>row.split('|').forEach((c,i)=>{if(c&&c!=='-')(w[i][m]=w[i][m]||[]).push(c)})));return w}
+const BUILTIN={label:'November & December 2026',
+times:{Breakfast:'7:45 AM – 9:30 AM',Lunch:'12:00 PM – 2:30 PM',Snacks:'5:15 PM – 6:15 PM',Dinner:'7:45 PM – 9:30 PM'},
+cost:{Breakfast:48,Lunch:59,Snacks:21,Dinner:64},
+odd:build({
+Breakfast:['Pesarattu|Poori|Rava Idli|Dosa|Dalia Upma|Veg Poha with Sev Topping|Aloo Paratha','Upma|Aloo Masala|Medu Vada|Potato Filling|Lobia Chana Vada|Ven Pongal|Achar','Ginger Chutney|Green Moong Dal Sprouts|Coconut Chutney|Coconut Chutney|Tomato Pudina Chutney|Moong Sprouts|Tomato Chutney','Sambar|Chocos|Sambar|Sambar|Cornflakes|Peanut Chutney|Curds',MTC,FR,'Boiled Egg|Boiled Egg|Omelette|Boiled Egg|Boiled Egg|Boiled Egg|Egg Bhurji'],
+Lunch:['Cucumber Salad|Beetroot Salad|Carrot & Cucumber Salad|Chickpeas + Cucumber + Lemon Salad|Veg Corn Peanut Crunch Salad|Onion Cucumber Salad|Cucumber Salad',RICE,'Phulka|Phulka|Bhature|Phulka|Phulka|Phulka|Phulka','Pappu Charu|Panchamel Dal|Chole Masala|Veg Kurma|Dal Triveni|Rajma Masala|Yellow Moong Dal Tadka','Carrot Beans Coconut Poriyal|Aloo Gwar Phali|Cabbage Coconut Poriyal|Yam Poriyal|Karela Fry|Beetroot Poriyal|Snakegourd Fry','Methi Matar Curry|Rasam|Sambar|Tomato Rasam|Sev Tomato Curry|Mix Veg Masala Sambar|Pepper Rasam','Curd|Buttermilk|Curd|Buttermilk|Curd|Curd|Buttermilk','Round Papad|Jeera Papad|Fryums|Fryums|Jeera Papad|Fryums|Jeera Papad','Dosakai Tomato Chutney|Pickle|Mix Veg Pachadi|Dondakai Tomato Chutney|Mangothokku Pachadi|Pickle|Gongura Pachadi'],
+Snacks:['Schezwan Pasta|Onion Pakoda|Mysore Bonda (2 Pcs)|Aloo Samosa (2 Pcs)|Veg Sandwich / Spinach Corn Sandwich (2 Pcs)|Missal Pav & Sev (2 Pcs)|Papdi Chat',TEA,'-|-|Coconut Chutney|Green Chutney|Tomato Sauce|-|-'],
+Dinner:['Cucumber Pineapple Salad|-|Lemon Juice|Onion + Lemon Salad|Tang|-|Cucumber Salad','Steamed Rice|Tomato Rice|Steamed Rice|Pav|Bagara Rice|Mix Veg Pulao|Chicken Dum Biryani (1 Pcs)','Phulka|Phulka|Phulka|Bhaji|Phulka|Idli|Paneer Dum Biryani','Ghatte Ki Sabzi|Mix Veg Jalferzi|Paneer Butter Masala (6–8 Pcs)|Bisi Bele Bath|Paneer Lababdar (6–8 Pcs)|Peanut Chutney|Mirchi Ka Salan','Onion Tomato Egg Curry (2 Pc)|-|Butter Chicken (4 Pcs)|Curd Rice with Carrot Topping|Andhra Chicken Curry (4 Pcs)|Sambar|-','-|-|Yellow Moong Dal|-|Red Masoor Dal|-|-','Buttermilk|Cucumber Raita|-|Kaara Boondhi|-|Cucumber Raita|Mix Veg Raita','Fryums|Fryums|-|-|-|Fryums|-','-|Fruit Kesari|-|Moong Dal Payasam|-|Gulab Jamun|'+DRINK]}),
+even:build({
+Breakfast:['Idli|Ven Pongal|Kal Dosa|Kaara Bath|Moong Chilla|Bhature|Methi Paratha','Masala Vada|Medu Vada|Kadala Curry|Masala Oats|Vermicelli Upma|Channa Masala|Curd, Achar','Coconut Chutney|Coconut Chutney|Tomato Chutney|Coconut Chutney|Tomato Chutney|Green Moong Sprouts|Tomato Chutney','Sambar|Sambar|Chocos|-|Green Chutney|Fried Green Chilli|Cornflakes',MTC,FR,'Boiled Egg|Omelette|Boiled Egg|Omelette|Egg Bhurji|Boiled Egg|Boiled Egg'],
+Lunch:['Cucumber Salad|Carrot Cucumber Salad|Beetroot Salad|Peanut Cucumber Salad|Onion Cucumber Salad|Corn Cucumber Salad|Kosambri Salad',RICE,PH,'Beetroot Coconut Poriyal|Aloo Capsicum Dry|Raw Banana Poriyal|Carrot Beans Poriyal|Snake Gourd Fry|Chow Chow Poriyal|Bottle Gourd Dal','Morkulambu|Mix Veg Sambar|Lobia Semi Gravy|Pappu Charu|Whole Masoor Dal|Mix Veg Sambar|Veg Stir Fry','Lauki Kofta Gravy|-|Mix Veg Sambar|Aloo Matar Gravy|-|-|-','Tomato Rasam|-|-|-|-|-|Tomato Rasam','-|Curd|Jeera Chaas|Buttermilk|Curd|Curd|Buttermilk','Jeera Papad|Fryums|Jeera Papad|Jeera Papad|Fryums|Round Papad|Jeera Papad','Mix Veg Pachadi|Pickle|Dondakai Tomato Chutney|Dosakai Tomato Chutney|Pickle|Mango Thokku|Gongura Chutney'],
+Snacks:['Indian Masala Pasta|Moong Sprouts with Sweet Potato Chaat|Bread Aloo Pakoda (2 Pcs)|Boiled Peanut Chaat|Punugulu|Masala Idli|Masala Corn',TEA,'-|-|Tomato Ketchup|-|Coconut Chutney|-|-'],
+Dinner:['Cucumber Pineapple Salad|-|Mint Lemon|-|Tang|-|Cucumber Salad','Steamed Rice|Curry Leaf Rice|Steamed Rice|Steamed Rice|Jeera Rice|Lemon Rice|Chicken Dum Biryani (1 Pc)','Phulka|Ragada Patties (4 Pcs)|Phulka|Poori|Phulka|Phulka|Paneer Dum Biryani','Andhra Egg Curry (2 Pc)|Sweet Chutney|Kadai Paneer (6–8 Pcs)|Chole Masala|Punjabi Paneer (6–8 Pcs)|Green Peas Curry|Mirchi Ka Salan','Kadi Pakoda|Green Chutney|Kadai Chicken (4 Pcs)|Dal Rasam|Punjabi Chicken (4 Pcs)|Pickle|-','-|Sev|Plain Dal|-|Yellow Moong Dal|-|-','Buttermilk|Cucumber Raita|-|-|-|Mix Veg Raita|Mix Veg Raita','Fryums|-|-|Fryums|-|Fryums|-','-|Sabudana Kheer|-|Gulab Jamun|-|Sweet Boondi|'+DRINK]})};
+
+/* ---------- storage ---------- */
+const ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
+let DATA=BUILTIN;try{const j=JSON.parse(ls.g('menu-data')||'null');if(j&&j.odd&&j.even)DATA=j}catch(e){}
+const S={sel:new Date(),swap:ls.g('menu-swap')==='1',photos:ls.g('menu-photos')!=='0'};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mins=t=>{const m=/(\d+):(\d+)\s*([AP])M/i.exec(t);return m?(+m[1]%12+(m[3].toUpperCase()==='P'?12:0))*60+ +m[2]:0};
+const range=m=>{const p=(DATA.times[m]||'').split(/\s*[–-]\s*/);return[mins(p[0]),mins(p[1])]};
+const fmt=m=>{let h=Math.floor(m/60),n=m%60;return(h%12||12)+':'+String(n).padStart(2,'0')+' '+(h>=12?'PM':'AM')};
+const dur=m=>m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';
+const EM=[[/chicken/i,'🍗'],[/egg|omelette|bhurji/i,'🍳'],[/biryani|pulao|rice|bath|pongal/i,'🍛'],[/dosa|pesarattu|chilla/i,'🥞'],[/idli/i,'🍥'],[/poori|phulka|paratha|bhature|pav\b|roti/i,'🫓'],[/vada|pakoda|bonda|samosa|punugulu|patties/i,'🥟'],[/tea|coffee/i,'☕'],[/milk|buttermilk|chaas|curd|raita/i,'🥛'],[/fruit/i,'🍉'],[/payasam|kheer|jamun|kesari|boondi/i,'🍮'],[/juice|lime|soda|tang|rose/i,'🥤'],[/pasta|sandwich/i,'🍝'],[/salad|sprouts|chaat|corn/i,'🥗'],[/chutney|pachadi|pickle|thokku|sauce|ketchup/i,'🌶️'],[/papad|fryums/i,'🍘'],[/rasam|sambar|dal|curry|kurma|gravy|masala|salan|sabzi|poriyal|fry|kofta|paneer/i,'🍲']];
+const emoji=n=>(EM.find(e=>e[0].test(n))||[0,'🍽️'])[1];
+const wom=d=>{const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return Math.ceil(m.getDate()/7)};
+const nonveg=n=>/chicken|egg|omelette|bhurji/i.test(n);
+
+/* ---------- dish photos (local files in img/) ---------- */
+const IR=[
+[/egg curry/,'egg-curry'],[/^(boiled egg|omelette|egg bhurji)/,''],[/milk, tea|^tea$/,'tea'],
+[/paneer dum biryani|pulao/,'pulao'],[/biryani/,'chicken-biryani'],[/chicken/,'chicken-curry'],
+[/paneer butter|lababdar/,'paneer-butter'],[/kadai paneer/,'kadai-paneer'],[/paneer/,'punjabi-paneer'],
+[/jeera rice/,'jeera-rice'],[/lemon rice/,'lemon-rice'],[/tomato rice|curry leaf rice|bagara rice|bisi bele/,'tomato-rice'],
+[/curd rice/,'curd-rice'],[/steamed rice/,'rice'],[/phulka/,'phulka'],[/bhature/,'bhature'],[/^poori/,'poori'],
+[/missal/,'missal'],[/papdi chat/,'papdi-chat'],[/schezwan/,'schezwan-pasta'],[/pasta/,'masala-pasta'],[/sandwich/,'sandwich'],
+[/bonda/,'bonda'],[/samosa/,'samosa'],[/pakoda/,'pakoda'],[/punugulu/,'punugulu'],[/rava idli|masala idli/,'rava-idli'],[/idli/,'idli'],
+[/masala corn/,'masala-corn'],[/boiled peanut/,'peanut-chaat'],[/sweet potato chaat/,'sprouts-chaat'],
+[/green moong/,'green-moong-sprouts'],[/moong sprouts/,'moong-sprouts'],
+[/pineapple/,'pineapple-salad'],[/onion \+ lemon/,'onion-lemon-salad'],[/onion cucumber/,'onion-cucumber-salad'],[/chickpeas/,'chickpea-salad'],
+[/peanut crunch|peanut cucumber/,'peanut-crunch-salad'],[/corn cucumber/,'corn-salad'],[/carrot.*salad/,'carrot-salad'],
+[/beetroot salad/,'beetroot-salad'],[/kosambri/,'kosambri'],[/cucumber salad/,'cucumber-salad'],[/cucumber raita/,'cucumber-raita'],
+[/gongura/,'gongura'],[/mango ?thokku|mangothokku/,'mango-thokku'],[/raita|pachadi/,'mix-veg-raita'],
+[/buttermilk|chaas/,'buttermilk'],[/curd/,'curd'],[/gulab jamun/,'gulab-jamun'],[/boondi|boondhi/,'boondi'],
+[/kesari|payasam|kheer/,''],[/^fruit$/,'fruit'],[/chocos/,'chocos'],[/cornflakes/,'cornflakes'],
+[/dalia upma/,'dalia-upma'],[/vermicelli/,'vermicelli'],[/upma/,'upma'],[/poha/,'poha'],
+[/aloo paratha/,'aloo-paratha'],[/methi paratha/,'methi-paratha'],[/pesarattu/,'pesarattu'],[/moong chilla/,'moong-chilla'],
+[/dosakai|dondakai|tomato chutney|sweet chutney/,'tomato-chutney'],[/dosa/,'dosa'],
+[/medu vada/,'medu-vada'],[/masala vada/,'masala-vada'],[/lobia chana vada/,'lobia-vada'],
+[/pongal/,'pongal'],[/kaara bath/,'kaara-bath'],[/masala oats/,'masala-oats'],[/channa masala/,'channa-masala'],[/kadala|chole/,'chole'],
+[/aloo masala|potato filling/,'potato-filling'],[/achar|pickle/,'pickle'],
+[/ginger chutney/,'ginger-chutney'],[/coconut chutney/,'coconut-chutney'],[/peanut chutney/,'peanut-chutney'],[/pudina|green chutney/,'green-chutney'],
+[/papad/,'papad'],[/fryums/,'fryums'],[/morkulambu/,'morkulambu'],
+[/pepper rasam/,'pepper-rasam'],[/tomato rasam/,'tomato-rasam'],[/rasam/,'rasam'],[/sev tomato/,'sev-tomato-curry'],
+[/mix veg masala sambar/,'mix-veg-masala-sambar'],[/mix veg sambar/,'mix-veg-sambar'],[/sambar/,'sambar'],
+[/methi matar/,'methi-matar'],[/green peas curry|aloo matar/,'green-peas-curry'],[/veg kurma/,'veg-kurma'],[/rajma|lobia/,'rajma'],
+[/jalferzi|kofta/,'mix-veg-curry'],[/stir fry|aloo capsicum|gwar phali|ghatte/,'veg-stir-fry'],
+[/masoor dal/,'masoor-dal'],[/pappu charu|triveni/,'pappu-dal'],[/panchamel/,'panchamel'],[/dal/,'dal-yellow'],
+[/carrot beans/,'carrot-beans-poriyal'],[/cabbage|chow chow|snake ?gourd/,'cabbage-poriyal'],[/yam|raw banana/,'yam-poriyal'],[/karela/,'karela-fry'],[/beetroot/,'beetroot-poriyal']];
+function imgKey(n){const t=n.toLowerCase();for(const r of IR)if(r[0].test(t))return r[1];return''}
+let IMG={};try{IMG=JSON.parse(ls.g('menu-img')||'{}')}catch(e){}
+function paint(el,url,fail){const i=new Image();i.onload=()=>{el.style.backgroundImage='url("'+url+'")';el.textContent=''};if(fail)i.onerror=fail;i.src=url}
+function wiki(el){const n=el.dataset.n;if(n in IMG)return IMG[n]&&paint(el,IMG[n]);
+ const q=n.replace(/^drink of the week:\s*/i,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim()+' Indian food';
+ fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=240&format=json&origin=*&gsrsearch='+encodeURIComponent(q))
+ .then(r=>r.json()).then(j=>{const p=j.query&&Object.values(j.query.pages)[0];const u=p&&p.thumbnail?p.thumbnail.source:'';IMG[n]=u;ls.s('menu-img',JSON.stringify(IMG));if(u)paint(el,u)}).catch(()=>{})}
+function loadImg(el){const k=imgKey(el.dataset.n);if(k)paint(el,'img/'+k+'.jpg',()=>wiki(el));else wiki(el)}
+
+/* ---------- render ---------- */
+function render(){
+ const d=S.sel,now=new Date(),di=(d.getDay()+6)%7,isToday=d.toDateString()===now.toDateString();
+ const wk=wom(d),type=((wk%2===1)!==S.swap)?'odd':'even';
+ const drink=wk===1||wk===3?'Fresh Lime Juice':wk===2?'Fresh Lime Soda':'Rose Milk';
+ $('lbl').textContent=DATA.label+' · Week '+wk+' ('+type+' week menu)';
+ // week strip
+ const mon=new Date(d);mon.setDate(d.getDate()-di);
+ $('days').innerHTML=DAYS.map((n,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const c=(x.toDateString()===d.toDateString()?' sel':'')+(x.toDateString()===now.toDateString()?' today':'');return`<button class="day${c}" data-i="${i}">${n.slice(0,3)}<b>${x.getDate()}</b></button>`}).join('');
+ document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{const x=new Date(mon);x.setDate(mon.getDate()+ +b.dataset.i);S.sel=x;render()});
+ // status
+ const cur=now.getHours()*60+now.getMinutes();let active=null,next=null;
+ if(isToday){for(const m of MEALS){const[a,b]=range(m);if(cur>=a&&cur<b){active=m;break}if(a>cur&&!next)next=m}}
+ let st='';
+ if(isToday){
+  if(active){const e=range(active)[1];st=`<div class="status"><b>${active} is being served</b>${DATA.times[active]} · ends in ${dur(e-cur)}</div>`}
+  else if(next){const a=range(next)[0];st=`<div class="status idle"><b>Next up: ${next}</b>Starts at ${fmt(a)} · in ${dur(a-cur)}</div>`}
+  else st=`<div class="status idle"><b>Dining is closed for today</b>Breakfast tomorrow at ${DATA.times.Breakfast.split(/\s*[–-]\s*/)[0]}</div>`}
+ else st=`<div class="status idle"><b>${DAYS[di]}, ${d.toLocaleDateString('en-IN',{day:'numeric',month:'long'})}</b>${isToday?'':'Tap any day to see its menu'}</div>`;
+ $('status').innerHTML=st;
+ // meals
+ const day=(DATA[type]||DATA.odd)[di]||{};
+ $('meals').innerHTML=MEALS.map(m=>{const items=(day[m]||[]).map(n=>/^1st & 3rd/.test(n)?'Drink of the week: '+drink:n);
+  const pill=m===active?'<span class="pill">Now</span>':m===next?'<span class="pill nx">Next</span>':'';
+  return`<section class="meal${m===active?' active':''}"><div class="mh"><h2>${m}${pill}</h2><div class="tm">${esc(DATA.times[m]||'')}${DATA.cost&&DATA.cost[m]?' · ₹'+DATA.cost[m]:''}</div></div>
+  <div class="g">${items.length?items.map(n=>`<div class="t"><div class="im" data-n="${esc(n)}" role="img" aria-label="${esc(n)}">${emoji(n)}</div><span><i class="d${nonveg(n)?' nv':''}"></i>${esc(n)}</span></div>`).join(''):'<div class="sub">Nothing listed</div>'}</div></section>`}).join('');
+ if(S.photos)document.querySelectorAll('.im').forEach(loadImg);
+}
+$('pw').onclick=()=>{S.sel=new Date(S.sel.getTime()-7*864e5);render()};
+$('nw').onclick=()=>{S.sel=new Date(S.sel.getTime()+7*864e5);render()};
+setInterval(()=>{if(S.sel.toDateString()===new Date().toDateString())render()},30000);
+
+/* ---------- PDF parsing ---------- */
+async function parsePDF(file){
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+ const out={label:'',times:{},cost:{},odd:null,even:null};
+ for(let p=1;p<=pdf.numPages;p++){
+  const tc=await(await pdf.getPage(p)).getTextContent();
+  const it=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width,f:Math.abs(i.transform[3])||8}));
+  const all=it.map(i=>i.s).join(' ');
+  const lb=/([A-Za-z]+(?: & [A-Za-z]+)?)\s+MENU\s*-\s*(\d{4})/i.exec(all);
+  if(lb&&!out.label)out.label=lb[1].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+' '+lb[2];
+  for(const m of all.matchAll(/(Breakfast|Lunch|Snacks|Dinner)\s+Rs\s*(\d+)/g))out.cost[m[1]]=+m[2];
+  for(const m of all.matchAll(/(Breakfast|Lunch|Snacks|Dinner)\s*\((\d+:\d+\s*[AP]M\s*[–-]\s*\d+:\d+\s*[AP]M)\)/gi))out.times[m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()]=m[2];
+  const wt=/(Odd|Even)\s+Week/i.exec(all);
+  const heads=DAYS.map(n=>it.find(i=>i.s===n)).filter(Boolean);
+  if(!wt||heads.length<7)continue;
+  const cx=heads.map(h=>h.x+h.w/2);
+  const secs=it.filter(i=>/^(Breakfast|Lunch|Snacks|Dinner)\s*\(/.test(i.s)).map(i=>({m:i.s.split(/\s|\(/)[0],y:i.y})).sort((a,b)=>b.y-a.y);
+  if(!secs.length)continue;
+  const col=DAYS.map(()=>({}));
+  for(const i of it){
+   if(heads.includes(i)||i.y>=secs[0].y-1||/^(Breakfast|Lunch|Snacks|Dinner)\s*\(/.test(i.s))continue;
+   const sec=[...secs].reverse().find(s=>s.y>i.y)||secs[0];const c=i.x+i.w/2;
+   let k=0;cx.forEach((v,j)=>{if(Math.abs(v-c)<Math.abs(cx[k]-c))k=j});
+   (col[k][sec.m]=col[k][sec.m]||[]).push(i)}
+  const w=col.map(c=>{const o={};for(const m in c){
+   const its=c[m].sort((a,b)=>b.y-a.y||a.x-b.x),lines=[];
+   for(const i of its){const L=lines[lines.length-1];if(L&&Math.abs(L.y-i.y)<3)L.t+=' '+i.s;else lines.push({y:i.y,f:i.f,t:i.s})}
+   const cells=[];lines.forEach((L,n)=>{if(n&&lines[n-1].y-L.y<L.f*1.35)cells[cells.length-1]+=' '+L.t;else cells.push(L.t)});
+   const v=cells.filter(x=>x!=='-');if(v.length)o[m]=v}return o});
+  out[wt[1].toLowerCase()]=w}
+ return out}
+
+/* ---------- settings / upload ---------- */
+const msg=t=>$('msg').textContent=t;
+const count=w=>w?w.reduce((a,d)=>a+Object.values(d).reduce((b,l)=>b+l.length,0),0):0;
+function apply(n){
+ const merged={label:n.label||DATA.label,times:{...DATA.times,...n.times},cost:{...DATA.cost,...n.cost},odd:n.odd||n.even,even:n.even||n.odd};
+ if(!merged.odd)throw new Error('No menu tables found in this file.');
+ if(!confirm(`Replace the current menu with "${merged.label}"?\nOdd week: ${count(merged.odd)} dishes, even week: ${count(merged.even)} dishes.`))return msg('Cancelled. Current menu kept.');
+ DATA=merged;ls.s('menu-data',JSON.stringify(DATA));render();msg('Menu updated: '+merged.label+'.')}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;msg('Reading '+f.name+'…');
+ try{const n=/\.json$/i.test(f.name)?JSON.parse(await f.text()):await parsePDF(f);
+  if(!n.odd&&!n.even)throw new Error('Could not find the weekly tables. Check this is the same kind of menu PDF.');apply(n)}
+ catch(err){msg('Upload failed: '+err.message)}};
+$('gear').onclick=()=>{$('swap').checked=S.swap;$('photos').checked=S.photos;msg('');$('dlg').showModal()};
+$('cls').onclick=()=>$('dlg').close();
+$('swap').onchange=e=>{S.swap=e.target.checked;ls.s('menu-swap',S.swap?'1':'0');render()};
+$('photos').onchange=e=>{S.photos=e.target.checked;ls.s('menu-photos',S.photos?'1':'0');render()};
+$('rst').onclick=()=>{if(confirm('Go back to the built-in Nov–Dec 2026 menu?')){ls.d('menu-data');DATA=BUILTIN;render();msg('Built-in menu restored.')}};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DATA,null,1)],{type:'application/json'}));a.download='menu.json';a.click()};
+
+/* ---------- meal-time notifications ---------- */
+S.notif=ls.g('menu-notif')==='1';
+let SW=null,fbN=null,cur={key:ls.g('menu-nkey')||'',last:0,gone:false};
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js').then(r=>SW=r).catch(()=>{swDead=true});
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='today')goToday()});
+}
+function goToday(){S.sel=new Date();render();const a=document.querySelector('.meal.active');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})}
+if(/[?&]today=1/.test(location.search))setTimeout(goToday,300);
+const canN=()=>'Notification' in window&&Notification.permission==='granted';
+function menuFor(d){const wk=wom(d),t=((wk%2===1)!==S.swap)?'odd':'even';return((DATA[t]||DATA.odd)[(d.getDay()+6)%7])||{}}
+let swDead=false;
+async function swReg(){if(swDead||!('serviceWorker' in navigator))return null;try{return await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),3000))])}catch(e){return null}}
+async function show(title,body,first,mute){
+ const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:'meal',requireInteraction:true,silent:!first||!!mute};
+ if(first&&!mute)o.renotify=true;
+ let err='';
+ try{const r=await swReg();if(r){await r.showNotification(title,o);return''}}catch(e){err=e.message||String(e)}
+ try{if(fbN)fbN.close();const n=new Notification(title,o);n.onclick=()=>{window.focus();goToday();n.close()};n.onclose=()=>{n.closed=true};fbN=n;return''}catch(e){return err||e.message||String(e)}
+}
+async function alive(){try{const r=await swReg();if(r)return(await r.getNotifications({tag:'meal'})).length>0}catch(e){}return!!fbN&&!fbN.closed}
+async function closeN(){try{const r=await swReg();if(r)(await r.getNotifications({tag:'meal'})).forEach(n=>n.close())}catch(e){}if(fbN)fbN.close()}
+async function tick(){
+ if(!S.notif||!canN())return;
+ const now=new Date(),m=now.getHours()*60+now.getMinutes();
+ const act=MEALS.find(x=>{const r=range(x);return m>=r[0]&&m<r[1]});
+ if(!act){if(cur.key){cur={key:'',last:0,gone:false};ls.d('menu-nkey');closeN()}return}
+ const key=now.toDateString()+act,end=range(act)[1];
+ const left='⏳ '+dur(end-m)+' left · till '+fmt(end);
+ const dishes=(menuFor(now)[act]||[]).filter(n=>!/^1st & 3rd/.test(n)).slice(0,8).join(', ');
+ if(cur.key!==key){cur={key,last:m,gone:false};ls.s('menu-nkey',key);const mu=quiet(act);await show('🍽️ '+act+' time!',left+'\n'+dishes+'\nTap to see the full menu',true,mu);ring(act);return}
+ if(cur.gone||m===cur.last)return;
+ if(!(await alive())){cur.gone=true;return}
+ cur.last=m;await show('🍽️ '+act+' is on',left+'\n'+dishes+'\nTap to see the full menu',false);
+}
+$('notif').onchange=async e=>{
+ if(e.target.checked){
+  if(!('Notification' in window)){e.target.checked=false;return msg('This browser does not support notifications.')}
+  const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(p!=='granted'){e.target.checked=false;return msg("Notifications are blocked. Allow them in this site's browser settings.")}
+  S.notif=true;ls.s('menu-notif','1');msg('Notifications on. Keep this page open in a tab.');tick();
+ }else{S.notif=false;ls.s('menu-notif','0');closeN()}};
+$('tst').onclick=async()=>{
+ if(!('Notification' in window))return msg('This browser does not support notifications.');
+ const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+ if(p!=='granted')return msg("Notifications are blocked. Allow them in this site's browser settings.");
+ const er=await show('🍽️ Test: Lunch time!','⏳ 1 h 20 min left · till 2:30 PM\nTap to see the full menu',true,quiet('Lunch'));ring('Lunch');msg(er?'Notification failed: '+er:'Test sent. Tap it to open the menu.')};
+/* ---------- ringtones ---------- */
+let SND={Breakfast:'soft',Lunch:'chime',Snacks:'melody',Dinner:'bell'};
+try{Object.assign(SND,JSON.parse(ls.g('menu-sounds')||'{}'))}catch(e){}
+let VOL=ls.g('menu-vol')===null?.8:+ls.g('menu-vol');
+const TONES={
+ chime:{t:'sine',n:[[784,0,.5],[988,.2,.5],[1319,.4,1]]},
+ bell:{t:'triangle',n:[[1047,0,1.6],[2093,0,.7],[1568,.03,1.1]]},
+ soft:{t:'sine',n:[[440,0,1.4],[554,.3,1.4],[659,.6,1.4]]},
+ melody:{t:'sine',n:[[523,0,.3],[659,.25,.3],[784,.5,.3],[1047,.75,.3],[784,1,.3],[1047,1.25,.8]]},
+ alarm:{t:'square',n:[0,.3,.6,.9,1.2,1.5].map(s=>[880,s,.18])}};
+const SOPT=[['chime','Chime'],['bell','Bell'],['soft','Soft'],['melody','Melody'],['alarm','Alarm beeps'],['custom','My own audio file'],['system','Phone default'],['off','Silent']];
+let AC=null,curA=null;
+const wake=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+const quiet=m=>SND[m]==='off'||(SND[m]!=='system'&&!!AC&&AC.state==='running');
+function ring(m){
+ const s=SND[m];if(!s||s==='system'||s==='off')return;
+ if(curA){curA.pause();curA=null}
+ if(s==='custom'){const u=ls.g('menu-snd-'+m);if(!u)return;const a=new Audio(u);a.volume=VOL;a.play().catch(()=>{});curA=a;setTimeout(()=>a.pause(),15000);return}
+ wake();const T=TONES[s];if(!AC||!T)return;const t0=AC.currentTime+.02;
+ T.n.forEach(([f,st,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=T.t;o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t0+st);g.gain.exponentialRampToValueAtTime(Math.max(.0002,.3*VOL),t0+st+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+st+d);
+  o.connect(g);g.connect(AC.destination);o.start(t0+st);o.stop(t0+st+d+.05)})}
+function rtUI(){$('rt').innerHTML=MEALS.map(m=>`<div class="row"><b style="width:84px">${m}</b><select data-m="${m}" aria-label="${m} sound">${SOPT.map(o=>`<option value="${o[0]}"${SND[m]===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><button class="ib" data-p="${m}" aria-label="Preview ${m} sound">▶ Play</button><label class="ib">Upload<input type="file" accept="audio/*" data-u="${m}" hidden></label></div>`).join('')}
+$('rt').addEventListener('change',e=>{
+ const m=e.target.dataset.m,u=e.target.dataset.u;
+ if(m){SND[m]=e.target.value;ls.s('menu-sounds',JSON.stringify(SND));if(SND[m]==='custom'&&!ls.g('menu-snd-'+m))msg('Tap Upload to pick an audio file for '+m+'.')}
+ if(u){const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>1.2e6)return msg('That file is too large. Use an audio clip under about 1 MB.');
+  const r=new FileReader();r.onload=()=>{try{localStorage.setItem('menu-snd-'+u,r.result);SND[u]='custom';ls.s('menu-sounds',JSON.stringify(SND));rtUI();msg(u+' ringtone set to '+f.name+'.')}catch(x){msg('Could not save this file on the device. Try a smaller clip.')}};r.readAsDataURL(f)}});
+$('rt').addEventListener('click',e=>{const m=e.target.dataset.p;if(m){wake();ring(m)}});
+$('vol').oninput=e=>{VOL=+e.target.value;ls.s('menu-vol',VOL)};
+$('gear').addEventListener('click',()=>{$('notif').checked=S.notif&&canN();rtUI();$('vol').value=VOL;msg(!window.isSecureContext?'This page is not on HTTPS, so notifications cannot work here. Open the GitHub Pages link instead.':!('Notification' in window)?'This browser does not support notifications.':Notification.permission==='denied'?'Notifications are blocked for this site. Allow them in the browser site settings, then try again.':'')});
+setInterval(tick,20000);document.addEventListener('visibilitychange',tick);tick();
+render();
+</script>
+</body>
+</html>
